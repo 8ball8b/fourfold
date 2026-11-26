@@ -1,0 +1,38 @@
+; Engine configuration file.
+; Godot 4.x project. Open this file with Godot and export using the Android preset.
+
+config_version=5
+
+[application]
+
+config/name="Fourfold"
+run/main_scene="res://scenes/main_menu.tscn"
+config/icon="res://assets/icon.svg"
+config/features=PackedStringArray("4.2", "GL Compatibility")
+config/description="A lightweight four-lane mobile rhythm game."
+
+[autoload]
+
+Session="*res://scripts/session.gd"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/android_file_picker/plugin.cfg")
+
+[display]
+
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/size/window_width_override=450
+window/size/window_height_override=800
+window/stretch/mode="canvas_items"
+window/handheld/orientation=1
+window/energy_saving/keep_screen_on=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+textures/default_filters/use_nearest_mipmap_filter=false
+environment/defaults/default_clear_color=Color(0.035, 0.045, 0.075, 1)

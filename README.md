@@ -1,0 +1,118 @@
+# Fourfold
+
+A compact, portrait-oriented Godot 4 rhythm game project for Android. It uses a
+draw-based playfield rather than per-note scene instances, keeping runtime
+overhead low on entry-level devices such as phones with a Helio G36.
+
+## Project layout
+
+```text
+project.godot
+export_presets.cfg
+addons/
+  android_file_picker/
+    plugin.gd
+    src/
+    bin/fourfold-file-picker.aar
+scenes/
+  main_menu.tscn
+  gameplay.tscn
+  results.tscn
+scripts/
+  session.gd
+  main_menu.gd
+  gameplay.gd
+  results.gd
+charts/
+  demo.json
+assets/
+  demo.wav
+  icon.svg
+android/
+  .build_version
+  .gdignore
+```
+
+## Run and play
+
+1. Install Godot 4.2 or newer.
+2. In Godot, choose **Import** and select `project.godot`.
+3. Press **F6** to run the project or **F5** for the main menu.
+4. Touch a lane as a note reaches the receptor. For a hold, keep the same
+   finger down through the body and release at the tail. Desktop mouse input is
+   available for basic testing.
+
+The demo is bundled and works offline. The scroll-speed slider is in pixels per
+second; the audio-offset slider adjusts the audio-clock time used for rendering
+and judgments. The beat-grid generator makes a configurable BPM grid; it does
+not analyze audio onset data, so set BPM to the song's tempo and adjust the
+chart as needed.
+
+## Beatmap JSON
+
+`charts/demo.json` is the format example. Times and hold durations are seconds,
+lane numbering is zero-based, and each note is a tap or hold:
+
+```json
+{
+  "notes": [
+    {"time": 1.25, "lane": 0, "type": "tap"},
+    {"time": 2.00, "lane": 2, "type": "hold", "duration": 0.75}
+  ]
+}
+```
+
+The menu can import MP3, OGG, or WAV files, then import a matching JSON chart or
+generate a BPM grid. Desktop uses Godot's `FileDialog`; Android opens the
+system Storage Access Framework picker and copies the selected item into the
+app's cache before loading it. Audio imports are limited to 128 MiB and JSON
+charts to 2 MiB. For Android exports from source, install the matching Gradle
+build template with **Project > Install Android Build Template**; the included
+Android preset enables Gradle so the picker plugin is packaged.
+
+## Export an APK
+
+An arm64 Android export preset is included in `export_presets.cfg`.
+
+1. Install the Android export templates matching your Godot editor version:
+   **Editor > Manage Export Templates > Download and Install**.
+2. Install Android Studio's SDK Platform, Build Tools, command-line tools, and
+   the matching Godot Android Gradle build template (needed by the SAF plugin).
+   In Godot, set **Editor > Editor Settings > Export > Android** paths for the
+   Android SDK and Java SDK (JDK 17 for current Godot 4 Android templates).
+   Install the project template from **Project > Install Android Build
+   Template** before exporting.
+3. Choose **Project > Export**, add an **Android** preset, and set:
+   - Package/Unique Name: `com.example.fourfold`
+   - Orientation: Portrait
+   - Architecture: arm64-v8a (add armeabi-v7a only if you need 32-bit support)
+   - Permissions: enable audio/media read permission only if required by the
+     Android version and file import workflow you target.
+4. For a debug build, enable **Export With Debug** and export to
+   `Fourfold-debug.apk`. Install it with Android Studio or `adb install`.
+5. For a signed release, create a keystore in the preset's signing section,
+   keep the keystore and passwords private, disable **Export With Debug**, and
+   export to `Fourfold-release.apk`.
+
+The bundled debug APK is `dist/Fourfold-debug.apk`. To install it from a
+computer with Android Platform Tools, connect the phone with USB debugging
+enabled and run `adb install -r dist/Fourfold-debug.apk`. Alternatively, copy
+the APK to the phone and open it to install (allow installs from that file
+manager when Android asks). If a different debug build of Fourfold is already
+installed, uninstall it first because debug signing keys are specific to the
+machine that created each build.
+
+The game sets portrait orientation, uses the GL Compatibility renderer, and
+draws notes in one canvas pass. It avoids per-note nodes and expensive effects;
+the visual update and hit checks scale linearly with the chart note count.
+
+## Gameplay rules
+
+- Audio timing is anchored to `AudioStreamPlayer.get_playback_position()` with
+  the audio server's mix/output-latency correction; frame delta is not used as
+  the music clock.
+- Judgment windows: MAX ±16 ms, 300 ±40 ms, 200 ±73 ms, 100 ±103 ms, 50 ±127
+  ms, then MISS.
+- Accuracy weights are 100%, 100%, 66.67%, 33.33%, 16.67%, and 0%.
+- Score is normalized to a 1,000,000-point maximum for the chart's tap/head/tail
+  judgment-unit count. Grades are S, A, B, C, or D.
