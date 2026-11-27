@@ -16,13 +16,18 @@ addons/
     bin/fourfold-file-picker.aar
 scenes/
   main_menu.tscn
+  chart_editor.tscn
   gameplay.tscn
   results.tscn
 scripts/
   session.gd
   main_menu.gd
+  chart_editor.gd
+  chart_timeline.gd
   gameplay.gd
   results.gd
+tests/
+  test_chart_generation.gd
 charts/
   demo.json
 assets/
@@ -44,17 +49,38 @@ android/
 
 The demo is bundled and works offline. The scroll-speed slider is in pixels per
 second; the audio-offset slider adjusts the audio-clock time used for rendering
-and judgments. The beat-grid generator makes a configurable BPM grid; it does
-not analyze audio onset data, so set BPM to the song's tempo and adjust the
-chart as needed.
+and judgments. The seeded chart generator creates a randomized BPM-based chart.
+Seed `0` generates a fresh pattern each time you press Play; entering a previous
+positive seed locks and recreates that chart. It does not analyze audio onset
+data, so set BPM to the song's tempo and adjust the chart as needed.
+
+## Create and edit charts
+
+Choose **LEVEL MAKER / EDIT CHART** after selecting a song. Use the timeline
+seek bar and preview controls, select Tap, Hold, or Erase, then tap a lane and
+time to place or remove notes. Placements snap to half-beats at the selected
+BPM. Hold length is adjustable. Undo chart edits, test-play the chart, and
+export it as JSON. Android uses the system document picker to choose an export
+location; desktop uses a save-file dialog. A chart exported from the editor can
+be re-imported from the main menu.
+
+## Seeded random charts
+
+The chart generator randomizes lane patterns, occasional offbeat notes, and
+hold-note placements. Seed `0` creates a fresh pattern each time you press
+Play; entering a positive seed replays that exact pattern. The seed is shown
+during play and on the results screen. The generator follows the chosen BPM
+but does not analyze the audio.
 
 ## Beatmap JSON
 
 `charts/demo.json` is the format example. Times and hold durations are seconds,
-lane numbering is zero-based, and each note is a tap or hold:
+lane numbering is zero-based, and each note is a tap or hold. The optional
+top-level `seed` records the generated chart seed:
 
 ```json
 {
+  "seed": 123456,
   "notes": [
     {"time": 1.25, "lane": 0, "type": "tap"},
     {"time": 2.00, "lane": 2, "type": "hold", "duration": 0.75}
@@ -105,6 +131,12 @@ machine that created each build.
 The game sets portrait orientation, uses the GL Compatibility renderer, and
 draws notes in one canvas pass. It avoids per-note nodes and expensive effects;
 the visual update and hit checks scale linearly with the chart note count.
+
+Run the deterministic/random chart generation test with:
+
+```sh
+godot --headless --path . --script res://tests/test_chart_generation.gd
+```
 
 ## Gameplay rules
 

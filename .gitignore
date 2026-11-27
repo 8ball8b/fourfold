@@ -1,1 +1,3 @@
 .godot/
+android/build/
+android/.gradle/

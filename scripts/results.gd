@@ -15,6 +15,8 @@ func _draw() -> void:
 	var result: Dictionary = Session.result_data
 	draw_string(font, Vector2(0, size.y * 0.13), "RESULTS", HORIZONTAL_ALIGNMENT_CENTER, size.x, 42, Color(0.38, 0.9, 1.0))
 	draw_string(font, Vector2(0, size.y * 0.19), str(result.get("song", "")), HORIZONTAL_ALIGNMENT_CENTER, size.x, 19, Color(0.88, 0.92, 1.0))
+	if int(result.get("seed", 0)) > 0:
+		draw_string(font, Vector2(0, size.y * 0.235), "CHART SEED  %d" % int(result["seed"]), HORIZONTAL_ALIGNMENT_CENTER, size.x, 17, Color(0.6, 0.78, 0.94))
 	draw_string(font, Vector2(0, size.y * 0.29), "%07d" % int(result.get("score", 0)), HORIZONTAL_ALIGNMENT_CENTER, size.x, 38, Color.WHITE)
 	draw_string(font, Vector2(0, size.y * 0.34), "ACCURACY  %.2f%%" % float(result.get("accuracy", 0.0)), HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, Color(0.74, 0.83, 0.95))
 	draw_string(font, Vector2(0, size.y * 0.42), "GRADE  %s     MAX COMBO  %d" % [str(result.get("grade", "D")), int(result.get("max_combo", 0))], HORIZONTAL_ALIGNMENT_CENTER, size.x, 23, Color(1.0, 0.83, 0.25))

@@ -7,6 +7,7 @@ var audio_picker: FileDialog
 var chart_picker: FileDialog
 var bpm_picker: AcceptDialog
 var bpm_spin: SpinBox
+var seed_input: LineEdit
 var android_picker: Variant
 
 
@@ -59,9 +60,13 @@ func _build_ui() -> void:
 	chart_button.pressed.connect(_open_chart_picker)
 	column.add_child(chart_button)
 
-	var auto_button := _make_button("Generate 120 BPM Beat Grid")
+	var auto_button := _make_button("Generate Seeded Random Chart")
 	auto_button.pressed.connect(_generate_chart)
 	column.add_child(auto_button)
+
+	var editor_button := _make_button("LEVEL MAKER / EDIT CHART")
+	editor_button.pressed.connect(_open_level_maker)
+	column.add_child(editor_button)
 
 	var play_button := _make_button("PLAY DEMO / SELECTED SONG")
 	play_button.add_theme_color_override("font_color", Color(0.38, 0.9, 1.0))
@@ -90,7 +95,7 @@ func _build_ui() -> void:
 	add_child(chart_picker)
 
 	bpm_picker = AcceptDialog.new()
-	bpm_picker.title = "Generate beat grid"
+	bpm_picker.title = "Generate seeded random chart"
 	var bpm_column := VBoxContainer.new()
 	bpm_picker.add_child(bpm_column)
 	var bpm_label := Label.new()
@@ -101,6 +106,14 @@ func _build_ui() -> void:
 	bpm_spin.max_value = 240
 	bpm_spin.value = 120
 	bpm_column.add_child(bpm_spin)
+	var seed_label := Label.new()
+	seed_label.text = "Seed (0 = random, enter the same seed to replay)"
+	bpm_column.add_child(seed_label)
+	seed_input = LineEdit.new()
+	seed_input.text = "0"
+	seed_input.placeholder_text = "0"
+	seed_input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+	bpm_column.add_child(seed_input)
 	bpm_picker.confirmed.connect(_confirm_generate)
 	add_child(bpm_picker)
 
@@ -227,12 +240,42 @@ func _confirm_generate() -> void:
 	if duration <= 0.0:
 		status_label.text = "This audio format did not report a duration."
 		return
-	Session.generate_beat_grid(duration, bpm_spin.value)
-	status_label.text = "Beat grid generated (%d notes). Adjust BPM to match your song." % Session.selected_chart.size()
+	var requested_seed := 0
+	var seed_text := seed_input.text.strip_edges()
+	if not seed_text.is_empty():
+		if not seed_text.is_valid_int():
+			status_label.text = "Seed must be a whole number, or 0 for a random seed."
+			return
+		requested_seed = seed_text.to_int()
+		if requested_seed < 0:
+			status_label.text = "Seed must be 0 or a positive integer."
+			return
+	Session.generate_beat_grid(duration, bpm_spin.value, requested_seed)
+	if Session.randomize_chart_on_play:
+		status_label.text = "A fresh chart will generate on each play. Current seed: %d." % Session.chart_seed
+	else:
+		status_label.text = "Chart: %d notes — seed %d. This seed replays the same chart." % [Session.selected_chart.size(), Session.chart_seed]
+
+
+func _open_level_maker() -> void:
+	if Session.selected_stream == null:
+		status_label.text = "Choose or import a song before opening the level maker."
+		return
+	Session.randomize_chart_on_play = false
+	get_tree().change_scene_to_file("res://scenes/chart_editor.tscn")
 
 
 func _start_game() -> void:
-	if Session.selected_stream == null or Session.selected_chart.is_empty():
+	if Session.selected_stream == null:
+		status_label.text = "No playable song or chart is loaded."
+		return
+	if Session.randomize_chart_on_play:
+		var duration := Session.selected_stream.get_length()
+		if duration <= 0.0:
+			status_label.text = "Song duration is unavailable; chart could not be randomized."
+			return
+		Session.generate_beat_grid(duration, Session.chart_bpm, 0)
+	if Session.selected_chart.is_empty():
 		status_label.text = "No playable song or chart is loaded."
 		return
 	get_tree().change_scene_to_file("res://scenes/gameplay.tscn")

@@ -5,9 +5,12 @@ const DEMO_CHART_PATH := "res://charts/demo.json"
 
 var scroll_speed := 720.0
 var audio_offset_ms := 0.0
+var randomize_chart_on_play := false
+var chart_bpm := 120.0
 var selected_stream: AudioStream
 var selected_chart: Array[Dictionary] = []
 var selected_song_name := "Neon Steps (Demo)"
+var chart_seed := 0
 var result_data: Dictionary = {}
 
 
@@ -21,6 +24,8 @@ func set_song(stream: AudioStream, name: String) -> void:
 	selected_stream = stream
 	selected_song_name = name
 	selected_chart.clear()
+	chart_seed = 0
+	randomize_chart_on_play = false
 
 
 func set_chart_json(path: String) -> bool:
@@ -28,25 +33,71 @@ func set_chart_json(path: String) -> bool:
 	if parsed.is_empty():
 		return false
 	selected_chart = parsed
+	chart_seed = _read_chart_seed(path)
+	randomize_chart_on_play = false
 	return true
 
 
-func generate_beat_grid(duration: float, bpm: float = 120.0) -> void:
+func _read_chart_seed(path: String) -> int:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if parsed is Dictionary:
+		var seed_value: Variant = parsed.get("seed", 0)
+		var seed_type := typeof(seed_value)
+		if seed_type == TYPE_INT or seed_type == TYPE_FLOAT:
+			var numeric_seed := float(seed_value)
+			if numeric_seed > 0.0 and numeric_seed <= 2147483647.0 and numeric_seed == floorf(numeric_seed):
+				return int(numeric_seed)
+	return 0
+
+
+func generate_beat_grid(duration: float, bpm: float = 120.0, requested_seed: int = 0) -> int:
 	var safe_bpm := clampf(bpm, 60.0, 240.0)
+	randomize_chart_on_play = requested_seed <= 0
+	chart_bpm = safe_bpm
 	var beat := 60.0 / safe_bpm
+	var rng := RandomNumberGenerator.new()
+	if requested_seed <= 0:
+		rng.randomize()
+		requested_seed = rng.randi_range(1, 2147483647)
+	rng.seed = requested_seed
+	chart_seed = requested_seed
 	var generated: Array[Dictionary] = []
-	var lanes := [0, 1, 2, 3, 1, 2, 0, 3]
-	var index := 0
 	var time := 1.0
+	var lane_available := [0.0, 0.0, 0.0, 0.0]
+	var previous_lane := -1
 	while time < duration - 0.5:
-		var note := {"time": time, "lane": lanes[index % lanes.size()], "type": "tap", "duration": 0.0}
-		if index % 16 == 6 and time + beat * 2.0 < duration - 0.5:
-			note["type"] = "hold"
-			note["duration"] = beat * 1.5
-		generated.append(note)
-		index += 1
+		if rng.randf() >= 0.12:
+			var lane := _random_available_lane(rng, time, lane_available, previous_lane)
+			if lane >= 0:
+				var note_type := "hold" if rng.randf() < 0.10 and time + beat * 2.0 < duration - 0.5 else "tap"
+				var note_duration := beat * rng.randi_range(2, 4) / 2.0 if note_type == "hold" else 0.0
+				generated.append({"time": time, "lane": lane, "type": note_type, "duration": note_duration})
+				lane_available[lane] = time + note_duration
+				previous_lane = lane
+			if rng.randf() < 0.24 and time + beat * 0.5 < duration - 0.5:
+				var offbeat_time := time + beat * 0.5
+				var offbeat_lane := _random_available_lane(rng, offbeat_time, lane_available, previous_lane)
+				if offbeat_lane >= 0:
+					generated.append({"time": offbeat_time, "lane": offbeat_lane, "type": "tap", "duration": 0.0})
+					previous_lane = offbeat_lane
 		time += beat
+	generated.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["time"] < b["time"])
 	selected_chart = generated
+	return chart_seed
+
+
+func _random_available_lane(rng: RandomNumberGenerator, time: float, available: Array, previous_lane: int) -> int:
+	var candidates: Array[int] = []
+	for lane in range(4):
+		if float(available[lane]) <= time and lane != previous_lane:
+			candidates.append(lane)
+	if candidates.is_empty():
+		for lane in range(4):
+			if float(available[lane]) <= time:
+				candidates.append(lane)
+	if candidates.is_empty():
+		return -1
+	return candidates[rng.randi_range(0, candidates.size() - 1)]
 
 
 func _read_chart(path: String) -> Array[Dictionary]:

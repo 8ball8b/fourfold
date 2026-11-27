@@ -205,6 +205,7 @@ func _finish() -> void:
 		"score": mini(score, 1000000),
 		"accuracy": accuracy,
 		"max_combo": max_combo,
+		"seed": Session.chart_seed,
 		"judgments": judgments.duplicate(true),
 		"grade": _grade_for_accuracy(accuracy)
 	}
@@ -246,7 +247,9 @@ func _draw() -> void:
 	draw_string(font, Vector2(24, 72), Session.selected_song_name, HORIZONTAL_ALIGNMENT_LEFT, size.x - 48, 18, hud_color)
 	var accuracy := 100.0 * accuracy_sum / maxf(1.0, float(total_units))
 	draw_string(font, Vector2(24, 102), "SCORE %07d   ACC %.2f%%" % [int(round(1000000.0 * raw_score / maxf(1.0, float(total_units) * 320.0))), accuracy], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, hud_color)
-	draw_string(font, Vector2(24, 138), "COMBO %d" % combo, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.38, 0.9, 1.0))
+	if Session.chart_seed > 0:
+		draw_string(font, Vector2(24, 130), "SEED %d" % Session.chart_seed, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, hud_color)
+	draw_string(font, Vector2(24, 160), "COMBO %d" % combo, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.38, 0.9, 1.0))
 
 	for lane in range(4):
 		var x := lane_left + lane * lane_width
