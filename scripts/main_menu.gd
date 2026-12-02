@@ -51,9 +51,6 @@ func _build_ui() -> void:
 	var title := _make_label("FOURFOLD", 48, Palette.LAVENDER)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
-	var subtitle := _make_label("SYNC. FLOW. REPEAT.", 16, Palette.TEXT_MUTED)
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(subtitle)
 
 	var song_card := _make_card(Palette.SURFACE_RAISED, Palette.BORDER)
 	column.add_child(song_card)
