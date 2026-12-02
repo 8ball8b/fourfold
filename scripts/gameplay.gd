@@ -1,5 +1,7 @@
 extends Node2D
 
+const Palette = preload("res://scripts/palette.gd")
+
 const JUDGE_WINDOWS := [
 	{"limit": 0.016, "name": "MAX", "points": 320, "accuracy": 1.0, "health": 1.8},
 	{"limit": 0.040, "name": "300", "points": 300, "accuracy": 1.0, "health": 1.5},
@@ -9,8 +11,8 @@ const JUDGE_WINDOWS := [
 ]
 const JUDGMENT_NAMES := ["MAX", "300", "200", "100", "50", "MISS"]
 const JUDGMENT_COLORS := [
-	Color(1.0, 0.83, 0.25), Color(0.35, 0.92, 1.0), Color(0.5, 1.0, 0.65),
-	Color(0.75, 0.8, 1.0), Color(1.0, 0.7, 0.45), Color(1.0, 0.32, 0.4)
+	Palette.MAX, Palette.LAVENDER, Palette.SUCCESS,
+	Palette.PURPLE_BRIGHT, Color("#eea6ff"), Palette.DANGER
 ]
 
 var player: AudioStreamPlayer
@@ -241,26 +243,26 @@ func _draw() -> void:
 		return
 	_layout()
 	var size := get_viewport_rect().size
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.035, 0.045, 0.075))
+	draw_rect(Rect2(Vector2.ZERO, size), Palette.BACKGROUND)
 	var font := ThemeDB.fallback_font
-	var hud_color := Color(0.88, 0.92, 1.0)
+	var hud_color := Palette.TEXT
 	draw_string(font, Vector2(24, 72), Session.selected_song_name, HORIZONTAL_ALIGNMENT_LEFT, size.x - 48, 18, hud_color)
 	var accuracy := 100.0 * accuracy_sum / maxf(1.0, float(total_units))
 	draw_string(font, Vector2(24, 102), "SCORE %07d   ACC %.2f%%" % [int(round(1000000.0 * raw_score / maxf(1.0, float(total_units) * 320.0))), accuracy], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, hud_color)
 	if Session.chart_seed > 0:
 		draw_string(font, Vector2(24, 130), "SEED %d" % Session.chart_seed, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, hud_color)
-	draw_string(font, Vector2(24, 160), "COMBO %d" % combo, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.38, 0.9, 1.0))
+	draw_string(font, Vector2(24, 160), "COMBO %d" % combo, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Palette.LAVENDER)
 
 	for lane in range(4):
 		var x := lane_left + lane * lane_width
-		var lane_color: Color = [Color(0.10, 0.17, 0.27), Color(0.12, 0.19, 0.30), Color(0.10, 0.17, 0.27), Color(0.12, 0.19, 0.30)][lane]
+		var lane_color: Color = Palette.SURFACE if lane % 2 == 0 else Palette.SURFACE_RAISED
 		draw_rect(Rect2(x, 0, lane_width, size.y), lane_color)
-		draw_rect(Rect2(x, 0, 2, size.y), Color(0.35, 0.46, 0.59, 0.55))
+		draw_rect(Rect2(x, 0, 2, size.y), Color(Palette.BORDER, 0.8))
 		if lane_touch_counts[lane] > 0:
-			draw_rect(Rect2(x + 2, 0, lane_width - 4, size.y), Color(0.24, 0.76, 0.96, 0.13))
+			draw_rect(Rect2(x + 2, 0, lane_width - 4, size.y), Color(Palette.PURPLE_BRIGHT, 0.14))
 		var receptor := Rect2(x + 5, receptor_y - 10, lane_width - 10, 20)
-		draw_rect(receptor, Color(0.25, 0.85, 1.0) if lane_touch_counts[lane] > 0 else Color(0.52, 0.64, 0.78))
-		draw_rect(Rect2(x + 5, receptor_y - 34, lane_width - 10, 3), Color(0.86, 0.93, 1.0, 0.65))
+		draw_rect(receptor, Palette.PURPLE_BRIGHT if lane_touch_counts[lane] > 0 else Palette.BORDER)
+		draw_rect(Rect2(x + 5, receptor_y - 34, lane_width - 10, 3), Color(Palette.LAVENDER, 0.65))
 
 	var clock := _song_time()
 	for note in notes:
@@ -272,29 +274,29 @@ func _draw() -> void:
 			if head_y >= -60 and tail_y <= size.y + 60:
 				var body_top := minf(head_y, tail_y)
 				var body_height := maxf(3.0, absf(tail_y - head_y))
-				draw_rect(Rect2(x + width * 0.25, body_top, width * 0.5, body_height), Color(0.32, 0.74, 1.0, 0.72))
+				draw_rect(Rect2(x + width * 0.25, body_top, width * 0.5, body_height), Color(Palette.NOTE_BODY, 0.82))
 				if not note["head_judged"]:
-					draw_rect(Rect2(x, head_y - 13, width, 26), Color(0.42, 0.88, 1.0))
-				draw_rect(Rect2(x, tail_y - 7, width, 14), Color(0.82, 0.95, 1.0))
+					draw_rect(Rect2(x, head_y - 13, width, 26), Palette.NOTE)
+				draw_rect(Rect2(x, tail_y - 7, width, 14), Palette.LAVENDER)
 		elif not note["head_judged"]:
 			var y := receptor_y - (float(note["time"]) - clock) * Session.scroll_speed
 			if y >= -40 and y <= size.y + 40:
-				draw_rect(Rect2(x, y - 14, width, 28), Color(0.42, 0.88, 1.0))
+				draw_rect(Rect2(x, y - 14, width, 28), Palette.NOTE)
 
-	draw_rect(health_rect, Color(0.1, 0.12, 0.18))
+	draw_rect(health_rect, Palette.SURFACE_HIGHLIGHT)
 	var health_height := health_rect.size.y * clampf(health / 100.0, 0.0, 1.0)
-	draw_rect(Rect2(health_rect.position.x, health_rect.end.y - health_height, health_rect.size.x, health_height), Color(0.3, 0.95, 0.55) if health > 30.0 else Color(1.0, 0.28, 0.33))
+	draw_rect(Rect2(health_rect.position.x, health_rect.end.y - health_height, health_rect.size.x, health_height), Palette.PURPLE_BRIGHT if health > 30.0 else Palette.DANGER)
 	draw_string(font, health_rect.position + Vector2(-4, -10), "HP", HORIZONTAL_ALIGNMENT_LEFT, 35, 16, hud_color)
 
 	if clock - judgment_time < 0.65 and not last_judgment.is_empty():
 		var color_index := JUDGMENT_NAMES.find(last_judgment)
 		draw_string(font, Vector2(size.x * 0.5 - 60, receptor_y - 68), last_judgment, HORIZONTAL_ALIGNMENT_CENTER, 120, 32, JUDGMENT_COLORS[maxi(0, color_index)])
 		var bar_center := Vector2(size.x * 0.5, receptor_y + 52)
-		draw_line(bar_center + Vector2(-80, 0), bar_center + Vector2(80, 0), Color(0.52, 0.62, 0.76), 3)
-		draw_line(bar_center + Vector2(-80, -8), bar_center + Vector2(-80, 8), Color(0.52, 0.62, 0.76), 2)
-		draw_line(bar_center + Vector2(80, -8), bar_center + Vector2(80, 8), Color(0.52, 0.62, 0.76), 2)
+		draw_line(bar_center + Vector2(-80, 0), bar_center + Vector2(80, 0), Palette.BORDER, 3)
+		draw_line(bar_center + Vector2(-80, -8), bar_center + Vector2(-80, 8), Palette.BORDER, 2)
+		draw_line(bar_center + Vector2(80, -8), bar_center + Vector2(80, 8), Palette.BORDER, 2)
 		var marker_x := clampf(last_error_ms / 127.0, -1.0, 1.0) * 80.0
-		draw_circle(bar_center + Vector2(marker_x, 0), 7, Color(0.4, 0.9, 1.0))
+		draw_circle(bar_center + Vector2(marker_x, 0), 7, Palette.LAVENDER)
 		draw_string(font, bar_center + Vector2(-100, 26), "EARLY", HORIZONTAL_ALIGNMENT_LEFT, 60, 12, hud_color)
 		draw_string(font, bar_center + Vector2(40, 26), "LATE", HORIZONTAL_ALIGNMENT_LEFT, 60, 12, hud_color)
 
@@ -303,15 +305,15 @@ func _draw() -> void:
 
 
 func _draw_end_overlay(title: String, size: Vector2) -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.02, 0.04, 0.82))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(Palette.BACKGROUND, 0.9))
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(0, size.y * 0.42), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 48, Color(1.0, 0.35, 0.42))
+	draw_string(font, Vector2(0, size.y * 0.42), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 48, Palette.DANGER)
 	retry_rect = Rect2(size.x * 0.2, size.y * 0.51, size.x * 0.6, 62)
 	quit_rect = Rect2(size.x * 0.2, size.y * 0.60, size.x * 0.6, 62)
-	draw_rect(retry_rect, Color(0.12, 0.4, 0.58))
-	draw_rect(quit_rect, Color(0.22, 0.25, 0.34))
-	draw_string(font, Vector2(0, retry_rect.position.y + 40), "RETRY", HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, Color.WHITE)
-	draw_string(font, Vector2(0, quit_rect.position.y + 40), "QUIT", HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, Color.WHITE)
+	draw_rect(retry_rect, Palette.PURPLE)
+	draw_rect(quit_rect, Palette.SURFACE_HIGHLIGHT)
+	draw_string(font, Vector2(0, retry_rect.position.y + 40), "RETRY", HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, Palette.TEXT)
+	draw_string(font, Vector2(0, quit_rect.position.y + 40), "QUIT", HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, Palette.TEXT)
 
 
 func _lane_at(x: float) -> int:

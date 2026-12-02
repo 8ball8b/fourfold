@@ -1,0 +1,17 @@
+extends RefCounted
+
+const BACKGROUND := Color("#09070f")
+const SURFACE := Color("#14101d")
+const SURFACE_RAISED := Color("#1d1729")
+const SURFACE_HIGHLIGHT := Color("#292038")
+const BORDER := Color("#3d3152")
+const PURPLE := Color("#8154d9")
+const PURPLE_BRIGHT := Color("#a77aff")
+const LAVENDER := Color("#d6c1ff")
+const TEXT := Color("#f2edfc")
+const TEXT_MUTED := Color("#a99dbb")
+const NOTE := Color("#c5a5ff")
+const NOTE_BODY := Color("#825bc0")
+const SUCCESS := Color("#8be0b1")
+const DANGER := Color("#ff607d")
+const MAX := Color("#ffd978")

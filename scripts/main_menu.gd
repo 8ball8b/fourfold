@@ -1,5 +1,9 @@
 extends Control
 
+const Palette = preload("res://scripts/palette.gd")
+const UIBackdrop = preload("res://scripts/ui_backdrop.gd")
+
+var song_name_label: Label
 var status_label: Label
 var speed_value: Label
 var offset_value: Label
@@ -17,67 +21,110 @@ func _ready() -> void:
 			android_picker = Engine.get_singleton("FourfoldFilePicker")
 			android_picker.file_selected.connect(_on_android_file_selected)
 			android_picker.file_picker_error.connect(_on_android_picker_error)
+	UIBackdrop.add_to(self)
 	_build_ui()
 
 
 func _build_ui() -> void:
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
+
 	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
+	center.custom_minimum_size.x = minf(get_viewport_rect().size.x - 32.0, 600.0)
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = minf(get_viewport_rect().size.x - 36.0, 600.0)
+	center.add_child(panel)
 
 	var column := VBoxContainer.new()
-	column.custom_minimum_size = Vector2(560, 0)
 	column.add_theme_constant_override("separation", 14)
-	center.add_child(column)
+	panel.add_child(column)
 
-	var title := Label.new()
-	title.text = "FOURFOLD"
+	var eyebrow := _make_label("FOUR-LANE RHYTHM / CUSTOM CHARTS", 13, Palette.PURPLE_BRIGHT)
+	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(eyebrow)
+	var title := _make_label("FOURFOLD", 48, Palette.LAVENDER)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 48)
-	title.add_theme_color_override("font_color", Color(0.38, 0.9, 1.0))
 	column.add_child(title)
-
-	var subtitle := Label.new()
-	subtitle.text = "Four-lane rhythm"
+	var subtitle := _make_label("SYNC. FLOW. REPEAT.", 16, Palette.TEXT_MUTED)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", 20)
 	column.add_child(subtitle)
 
-	status_label = Label.new()
-	status_label.text = Session.selected_song_name
-	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(status_label)
+	var song_card := _make_card(Palette.SURFACE_RAISED, Palette.BORDER)
+	column.add_child(song_card)
+	var song_row := HBoxContainer.new()
+	song_row.add_theme_constant_override("separation", 16)
+	song_card.add_child(song_row)
+	var track_number := _make_label("01", 30, Palette.PURPLE_BRIGHT)
+	track_number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	song_row.add_child(track_number)
+	var song_details := VBoxContainer.new()
+	song_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	song_details.add_theme_constant_override("separation", 3)
+	song_row.add_child(song_details)
+	song_details.add_child(_make_label("NOW PLAYING", 12, Palette.TEXT_MUTED))
+	song_name_label = _make_label(Session.selected_song_name, 19, Palette.TEXT)
+	song_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	song_details.add_child(song_name_label)
 
-	_add_slider_row(column, 300.0, 1200.0, Session.scroll_speed, _on_speed_changed, true)
-	_add_slider_row(column, -250.0, 250.0, Session.audio_offset_ms, _on_offset_changed, false)
+	var settings_card := _make_card(Palette.SURFACE, Palette.BORDER)
+	column.add_child(settings_card)
+	var settings := VBoxContainer.new()
+	settings.add_theme_constant_override("separation", 6)
+	settings_card.add_child(settings)
+	settings.add_child(_make_label("PLAY SETTINGS", 13, Palette.PURPLE_BRIGHT))
+	_add_slider_row(settings, 300.0, 1200.0, Session.scroll_speed, _on_speed_changed, true)
+	_add_slider_row(settings, -250.0, 250.0, Session.audio_offset_ms, _on_offset_changed, false)
 
-	var import_button := _make_button("Import Song (.mp3 / .ogg / .wav)")
+	var import_row := HBoxContainer.new()
+	import_row.add_theme_constant_override("separation", 10)
+	column.add_child(import_row)
+	var import_button := _make_button("IMPORT SONG")
+	import_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	import_button.pressed.connect(_open_audio_picker)
-	column.add_child(import_button)
-
-	var chart_button := _make_button("Import JSON Chart")
+	import_row.add_child(import_button)
+	var chart_button := _make_button("IMPORT CHART")
+	chart_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	chart_button.pressed.connect(_open_chart_picker)
-	column.add_child(chart_button)
+	import_row.add_child(chart_button)
+	var import_hint := _make_label("Audio: MP3 / OGG / WAV     Charts: JSON", 13, Palette.TEXT_MUTED)
+	import_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(import_hint)
 
-	var auto_button := _make_button("Generate Seeded Random Chart")
+	var create_row := HBoxContainer.new()
+	create_row.add_theme_constant_override("separation", 10)
+	column.add_child(create_row)
+	var auto_button := _make_button("GENERATE CHART")
+	auto_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	auto_button.pressed.connect(_generate_chart)
-	column.add_child(auto_button)
-
-	var editor_button := _make_button("LEVEL MAKER / EDIT CHART")
+	create_row.add_child(auto_button)
+	var editor_button := _make_button("LEVEL MAKER")
+	editor_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	editor_button.pressed.connect(_open_level_maker)
-	column.add_child(editor_button)
+	create_row.add_child(editor_button)
 
-	var play_button := _make_button("PLAY DEMO / SELECTED SONG")
-	play_button.add_theme_color_override("font_color", Color(0.38, 0.9, 1.0))
+	var play_button := _make_button("PLAY", true)
+	play_button.custom_minimum_size.y = 64
+	play_button.add_theme_font_size_override("font_size", 23)
 	play_button.pressed.connect(_start_game)
 	column.add_child(play_button)
 
-	var hint := Label.new()
-	hint.text = "Hold notes: press the head, hold through the body, release at the tail."
+	var community_button := _make_button("COMMUNITY  /  CUSTOM CHARTS")
+	community_button.pressed.connect(_open_community)
+	column.add_child(community_button)
+
+	status_label = _make_label("Demo chart ready. Choose a song or jump straight in.", 14, Palette.TEXT_MUTED)
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(status_label)
+	var hint := _make_label("Hold notes: press the head, hold through the body, release at the tail.", 12, Palette.TEXT_MUTED)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.add_theme_font_size_override("font_size", 15)
 	column.add_child(hint)
 
 	audio_picker = FileDialog.new()
@@ -118,6 +165,29 @@ func _build_ui() -> void:
 	add_child(bpm_picker)
 
 
+func _make_label(text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	return label
+
+
+func _make_card(background: Color, border: Color) -> PanelContainer:
+	var card := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = background
+	style.border_color = border
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(14)
+	style.content_margin_left = 16
+	style.content_margin_right = 16
+	style.content_margin_top = 12
+	style.content_margin_bottom = 12
+	card.add_theme_stylebox_override("panel", style)
+	return card
+
+
 func _add_slider_row(parent: VBoxContainer, minimum: float, maximum: float, initial: float, callback: Callable, is_speed: bool) -> void:
 	var label := Label.new()
 	if is_speed:
@@ -138,11 +208,25 @@ func _add_slider_row(parent: VBoxContainer, minimum: float, maximum: float, init
 	parent.add_child(slider)
 
 
-func _make_button(text: String) -> Button:
+func _make_button(text: String, accent: bool = false) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(0, 54)
-	button.add_theme_font_size_override("font_size", 19)
+	button.custom_minimum_size = Vector2(0, 52)
+	button.add_theme_font_size_override("font_size", 16)
+	if accent:
+		var normal_style := StyleBoxFlat.new()
+		normal_style.bg_color = Palette.PURPLE
+		normal_style.border_color = Palette.PURPLE_BRIGHT
+		normal_style.set_border_width_all(1)
+		normal_style.set_corner_radius_all(12)
+		button.add_theme_stylebox_override("normal", normal_style)
+		var hover_style := StyleBoxFlat.new()
+		hover_style.bg_color = Palette.PURPLE_BRIGHT
+		hover_style.border_color = Palette.LAVENDER
+		hover_style.set_border_width_all(1)
+		hover_style.set_corner_radius_all(12)
+		button.add_theme_stylebox_override("hover", hover_style)
+		button.add_theme_color_override("font_color", Palette.TEXT)
 	return button
 
 
@@ -203,6 +287,7 @@ func _load_audio_file(path: String, display_name: String) -> void:
 		status_label.text = "Could not load audio file: " + display_name
 		return
 	Session.set_song(stream, display_name.get_basename())
+	song_name_label.text = Session.selected_song_name
 	status_label.text = "%s — choose a JSON chart or generate a beat grid." % Session.selected_song_name
 
 
@@ -263,6 +348,10 @@ func _open_level_maker() -> void:
 		return
 	Session.randomize_chart_on_play = false
 	get_tree().change_scene_to_file("res://scenes/chart_editor.tscn")
+
+
+func _open_community() -> void:
+	get_tree().change_scene_to_file("res://scenes/community.tscn")
 
 
 func _start_game() -> void:

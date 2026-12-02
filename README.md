@@ -21,6 +21,8 @@ scenes/
   results.tscn
 scripts/
   session.gd
+  community_api.gd
+  community_config.gd
   main_menu.gd
   chart_editor.gd
   chart_timeline.gd
@@ -28,6 +30,7 @@ scripts/
   results.gd
 tests/
   test_chart_generation.gd
+  test_community_chart_validation.gd
 charts/
   demo.json
 assets/
@@ -36,6 +39,8 @@ assets/
 android/
   .build_version
   .gdignore
+supabase/
+  community_schema.sql
 ```
 
 ## Run and play
@@ -54,6 +59,48 @@ Seed `0` generates a fresh pattern each time you press Play; entering a previous
 positive seed locks and recreates that chart. It does not analyze audio onset
 data, so set BPM to the song's tempo and adjust the chart as needed.
 
+The main menu and gameplay screens use the deep-purple theme. The Community
+page supports Supabase-backed chart browsing, account creation, submissions,
+and downloads. Until a Supabase project is configured, it remains offline and
+explains that setup is required.
+
+## Community charts (Supabase)
+
+The Android and Linux clients can use the same Supabase project. Community
+uploads contain chart JSON only; players provide matching music on their own
+devices. Downloads are saved under `user://community_downloads` and selected
+as the active chart.
+
+1. Create a Supabase project and run [`supabase/community_schema.sql`](./supabase/community_schema.sql)
+   in its SQL Editor. This creates a private chart bucket, row-level security
+   policies, a 2 MB per-chart limit, a 20-file per-account limit, and a
+   five-submissions-per-24-hours limit.
+2. Enable email sign-up in Supabase Auth. Email confirmation can remain enabled;
+   players verify their address and then sign in inside Fourfold.
+3. In both project copies, set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in
+   [`scripts/community_config.gd`](./scripts/community_config.gd). Use the
+   project URL and **publishable** key (the key starts with
+   `sb_publishable_`). Never put a Supabase secret or `service_role` key in the
+   game.
+4. Rebuild the clients. The Android export preset includes the Internet
+   permission. Browsing published charts works without sign-in; submissions
+   require an account and remain private/pending until moderator approval.
+5. Review submissions and their JSON in the Supabase dashboard. To publish an
+   approved row, run this in the SQL Editor using its UUID:
+
+   ```sql
+   update public.community_levels
+   set status = 'published'
+   where id = 'LEVEL_UUID' and status = 'pending';
+   ```
+
+   The game does not expose moderation privileges.
+
+The client validates chart JSON before upload and after download, and stores
+session tokens only in memory. Players sign in again after restarting the game.
+The list is capped at the 50 newest published charts; search filters those
+results locally.
+
 ## Create and edit charts
 
 Choose **LEVEL MAKER / EDIT CHART** after selecting a song. Use the timeline
@@ -67,10 +114,11 @@ be re-imported from the main menu.
 ## Seeded random charts
 
 The chart generator randomizes lane patterns, occasional offbeat notes, and
-hold-note placements. Seed `0` creates a fresh pattern each time you press
-Play; entering a positive seed replays that exact pattern. The seed is shown
-during play and on the results screen. The generator follows the chosen BPM
-but does not analyze the audio.
+hold-note placements. Generated holds vary from 0.75 to 2 beats in quarter-beat
+steps. Seed `0` creates a fresh pattern each time you press Play; entering a
+positive seed replays that exact pattern. The seed is shown during play and on
+the results screen. The generator follows the chosen BPM but does not analyze
+the audio.
 
 ## Beatmap JSON
 
@@ -136,6 +184,8 @@ Run the deterministic/random chart generation test with:
 
 ```sh
 godot --headless --path . --script res://tests/test_chart_generation.gd
+godot --headless --path . --script res://tests/test_community_chart_validation.gd
+godot --headless --path . --script res://tests/test_community_scene.gd
 ```
 
 ## Gameplay rules

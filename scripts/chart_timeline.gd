@@ -1,5 +1,7 @@
 extends Control
 
+const Palette = preload("res://scripts/palette.gd")
+
 signal note_requested(lane: int, time: float)
 
 var notes: Array[Dictionary] = []
@@ -17,16 +19,16 @@ func _draw() -> void:
 	var center_y := size.y * 0.5
 	for lane in range(4):
 		var lane_rect := Rect2(lane * lane_width, 0, lane_width, size.y)
-		draw_rect(lane_rect, Color(0.10, 0.16, 0.25) if lane % 2 == 0 else Color(0.12, 0.19, 0.29))
+		draw_rect(lane_rect, Palette.SURFACE if lane % 2 == 0 else Palette.SURFACE_RAISED)
 		if lane > 0:
-			draw_line(Vector2(lane * lane_width, 0), Vector2(lane * lane_width, size.y), Color(0.52, 0.65, 0.8, 0.65), 2)
+			draw_line(Vector2(lane * lane_width, 0), Vector2(lane * lane_width, size.y), Color(Palette.BORDER, 0.85), 2)
 
 	var first_second := maxi(0, int(floor(current_time - 6.0)))
 	var last_second := mini(int(ceil(song_duration)), int(ceil(current_time + 6.0)))
 	for second in range(first_second, last_second + 1):
 		var y := center_y - (float(second) - current_time) * pixels_per_second
-		draw_line(Vector2(0, y), Vector2(size.x, y), Color(0.72, 0.81, 0.92, 0.20), 1)
-		draw_string(ThemeDB.fallback_font, Vector2(5, y - 3), str(second) + "s", HORIZONTAL_ALIGNMENT_LEFT, 42, 12, Color(0.8, 0.87, 0.97, 0.8))
+		draw_line(Vector2(0, y), Vector2(size.x, y), Color(Palette.LAVENDER, 0.16), 1)
+		draw_string(ThemeDB.fallback_font, Vector2(5, y - 3), str(second) + "s", HORIZONTAL_ALIGNMENT_LEFT, 42, 12, Color(Palette.TEXT_MUTED, 0.9))
 
 	for note in notes:
 		var note_time := float(note["time"])
@@ -40,13 +42,13 @@ func _draw() -> void:
 		if str(note["type"]) == "hold":
 			var tail_y := center_y - (note_end - current_time) * pixels_per_second
 			var body_top := minf(head_y, tail_y)
-			draw_rect(Rect2(x + width * 0.28, body_top, width * 0.44, maxf(4.0, absf(tail_y - head_y))), Color(0.27, 0.65, 0.95, 0.72))
-			draw_rect(Rect2(x, head_y - 8.0, width, 16.0), Color(0.48, 0.88, 1.0))
-			draw_rect(Rect2(x, tail_y - 5.0, width, 10.0), Color(0.87, 0.96, 1.0))
+			draw_rect(Rect2(x + width * 0.28, body_top, width * 0.44, maxf(4.0, absf(tail_y - head_y))), Color(Palette.NOTE_BODY, 0.84))
+			draw_rect(Rect2(x, head_y - 8.0, width, 16.0), Palette.NOTE)
+			draw_rect(Rect2(x, tail_y - 5.0, width, 10.0), Palette.LAVENDER)
 		else:
-			draw_rect(Rect2(x, head_y - 8.0, width, 16.0), Color(0.48, 0.88, 1.0))
+			draw_rect(Rect2(x, head_y - 8.0, width, 16.0), Palette.NOTE)
 
-	draw_line(Vector2(0, center_y), Vector2(size.x, center_y), Color(1.0, 0.84, 0.3), 3)
+	draw_line(Vector2(0, center_y), Vector2(size.x, center_y), Palette.PURPLE_BRIGHT, 3)
 
 
 func _gui_input(event: InputEvent) -> void:

@@ -2,6 +2,9 @@ extends Node
 
 const SETTINGS_PATH := "user://settings.cfg"
 const DEMO_CHART_PATH := "res://charts/demo.json"
+const MIN_HOLD_BEATS := 0.75
+const MAX_HOLD_BEATS := 2.0
+const HOLD_LENGTH_DIVISIONS_PER_BEAT := 4
 
 var scroll_speed := 720.0
 var audio_offset_ms := 0.0
@@ -9,7 +12,9 @@ var randomize_chart_on_play := false
 var chart_bpm := 120.0
 var selected_stream: AudioStream
 var selected_chart: Array[Dictionary] = []
+var selected_chart_path := ""
 var selected_song_name := "Neon Steps (Demo)"
+var custom_song_selected := false
 var chart_seed := 0
 var result_data: Dictionary = {}
 
@@ -23,9 +28,12 @@ func _ready() -> void:
 func set_song(stream: AudioStream, name: String) -> void:
 	selected_stream = stream
 	selected_song_name = name
-	selected_chart.clear()
+	custom_song_selected = true
 	chart_seed = 0
 	randomize_chart_on_play = false
+	if not selected_chart_path.begins_with("user://community_downloads/"):
+		selected_chart.clear()
+		selected_chart_path = ""
 
 
 func set_chart_json(path: String) -> bool:
@@ -33,6 +41,7 @@ func set_chart_json(path: String) -> bool:
 	if parsed.is_empty():
 		return false
 	selected_chart = parsed
+	selected_chart_path = path
 	chart_seed = _read_chart_seed(path)
 	randomize_chart_on_play = false
 	return true
@@ -61,6 +70,7 @@ func generate_beat_grid(duration: float, bpm: float = 120.0, requested_seed: int
 		requested_seed = rng.randi_range(1, 2147483647)
 	rng.seed = requested_seed
 	chart_seed = requested_seed
+	selected_chart_path = ""
 	var generated: Array[Dictionary] = []
 	var time := 1.0
 	var lane_available := [0.0, 0.0, 0.0, 0.0]
@@ -70,7 +80,11 @@ func generate_beat_grid(duration: float, bpm: float = 120.0, requested_seed: int
 			var lane := _random_available_lane(rng, time, lane_available, previous_lane)
 			if lane >= 0:
 				var note_type := "hold" if rng.randf() < 0.10 and time + beat * 2.0 < duration - 0.5 else "tap"
-				var note_duration := beat * rng.randi_range(2, 4) / 2.0 if note_type == "hold" else 0.0
+				var hold_divisions := rng.randi_range(
+					int(MIN_HOLD_BEATS * HOLD_LENGTH_DIVISIONS_PER_BEAT),
+					int(MAX_HOLD_BEATS * HOLD_LENGTH_DIVISIONS_PER_BEAT)
+				)
+				var note_duration := beat * float(hold_divisions) / HOLD_LENGTH_DIVISIONS_PER_BEAT if note_type == "hold" else 0.0
 				generated.append({"time": time, "lane": lane, "type": note_type, "duration": note_duration})
 				lane_available[lane] = time + note_duration
 				previous_lane = lane
